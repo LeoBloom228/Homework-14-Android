@@ -13,8 +13,10 @@ sealed class ListItem {
     data class Note(val title: String, val text: String, var liked: Boolean = false) : ListItem()
 }
 
-class ItemsAdapter(private val items: MutableList<ListItem>) :
-    RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+class ItemsAdapter(
+    private val items: MutableList<ListItem>,
+    private val onItemClick: (ListItem) -> Unit = {}
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     companion object {
         const val TYPE_HEADER = 0
@@ -50,10 +52,29 @@ class ItemsAdapter(private val items: MutableList<ListItem>) :
 
     override fun getItemCount() = items.size
 
-    // Inserts right below the header (position 0)
+    // Adds an item right below the header
     fun addBelowHeader(item: ListItem) {
         items.add(1, item)
         notifyItemInserted(1)
+    }
+
+    // Feature: swipe to delete (and restore with Undo)
+    fun removeAt(position: Int): ListItem {
+        val removed = items.removeAt(position)
+        notifyItemRemoved(position)
+        return removed
+    }
+
+    fun insertAt(position: Int, item: ListItem) {
+        items.add(position, item)
+        notifyItemInserted(position)
+    }
+
+    // Feature: drag and drop to reorder
+    fun move(from: Int, to: Int) {
+        val item = items.removeAt(from)
+        items.add(to, item)
+        notifyItemMoved(from, to)
     }
 
     inner class HeaderHolder(val binding: ItemHeaderBinding) : RecyclerView.ViewHolder(binding.root)
@@ -67,6 +88,7 @@ class ItemsAdapter(private val items: MutableList<ListItem>) :
                 item.liked = !item.liked
                 binding.like.setImageResource(starFor(item.liked))
             }
+            binding.root.setOnClickListener { onItemClick(item) }   // Feature: tap on an item
         }
     }
 
@@ -79,6 +101,7 @@ class ItemsAdapter(private val items: MutableList<ListItem>) :
                 item.liked = !item.liked
                 binding.like.setImageResource(starFor(item.liked))
             }
+            binding.root.setOnClickListener { onItemClick(item) }   // Feature: tap on an item
         }
     }
 }
